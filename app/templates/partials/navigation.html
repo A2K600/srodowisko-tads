@@ -8,8 +8,6 @@
                    request.args.get('region')) %}class="aktywna"{% endif %}>
      {{ kod }}</a>
   {% endfor %}
-  <a href="{{ url_for('panel.nowy_raport') }}">Nowy raport</a>
-  <a href="{{ url_for('panel.wczytaj') }}">Wczytanie zbioru</a>
     {% if current_user.is_authenticated %}
   {% if current_user.ma_role("analityk", "kierownik") %}
   <a href="{{ url_for('panel.nowy_raport') }}">Nowy raport</a>
