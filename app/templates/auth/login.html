@@ -1,0 +1,14 @@
+{# auth/login.html #}
+{% extends "base.html" %}
+{% from "macros.html" import pole %}
+{% block tytul %}Logowanie{% endblock %}
+{% block tresc %}
+<h1>Logowanie</h1>
+<form method="post" novalidate>
+  {{ formularz.hidden_tag() }}
+  {{ pole(formularz.login) }}
+  {{ pole(formularz.haslo) }}
+  {{ pole(formularz.zapamietaj) }}
+  {{ formularz.zaloguj() }}
+</form>
+{% endblock %}
