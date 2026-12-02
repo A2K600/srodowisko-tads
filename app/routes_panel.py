@@ -10,12 +10,15 @@ from flask import (
     request,
     url_for,
 )
+from flask_login import current_user, login_required
 from werkzeug.utils import secure_filename
 
+from .decorators import rola_wymagana
 from .forms import FiltrForm, RaportForm, ZbiorForm
 from .services import (
     dostepne_regiony,
     policz_wskazniki,
+    raport_dostepny,
     raporty_roku,
     wczytaj_zbior,
     wykaz_raportow,
@@ -34,6 +37,7 @@ def index():
 
 
 @panel_bp.get("/kpi")
+@login_required
 def kpi():
     formularz = FiltrForm(request.args)
     formularz.region.choices = [("", "wszystkie")] + [
@@ -57,6 +61,7 @@ def kpi():
 
 
 @panel_bp.get("/regiony/<region:kod>")
+@login_required
 def region(kod):
     if kod not in dostepne_regiony():
         abort(404, description=f"Nieznany region: {kod}")
@@ -70,21 +75,24 @@ def region(kod):
 
 @panel_bp.get("/raporty/", defaults={"rok": ROK_DOMYSLNY})
 @panel_bp.get("/raporty/<int(min=2020, max=2030):rok>")
+@login_required
 def raport(rok):
     return render_template("report.html", rok=rok, zapisane=raporty_roku(rok))
 
 
 @panel_bp.route("/raporty/nowy", methods=["GET", "POST"])
+@rola_wymagana("analityk", "kierownik")
 def nowy_raport():
     istniejace = {(r.rok, r.region) for r in wykaz_raportow()}
     formularz = RaportForm(istniejace=istniejace)
     formularz.region.choices = [(k, k) for k in dostepne_regiony()]
     if formularz.validate_on_submit():
         if zapisz_raport(
-            formularz.rok.data,
-            formularz.region.data,
-            formularz.uwagi.data,
-            formularz.szczegoly.data,
+                formularz.rok.data,
+                formularz.region.data,
+                formularz.uwagi.data,
+                formularz.szczegoly.data,
+                autor_id=current_user.id,
         ):
             flash(f"Raport za rok {formularz.rok.data} zapisany", "success")
             return redirect(url_for("panel.raport", rok=formularz.rok.data), 303)
@@ -94,6 +102,7 @@ def nowy_raport():
 
 
 @panel_bp.route("/wczytaj", methods=["GET", "POST"])
+@rola_wymagana("kierownik")
 def wczytaj():
     formularz = ZbiorForm()
     if formularz.validate_on_submit():
@@ -108,6 +117,15 @@ def wczytaj():
             return redirect(url_for("panel.wczytaj"), 303)
     status = 422 if formularz.errors else 200
     return render_template("upload.html", formularz=formularz), status
+
+
+@panel_bp.get("/raporty/<int:id_raportu>/szczegoly")
+@login_required
+def szczegoly_raportu(id_raportu):
+    raport = raport_dostepny(id_raportu, current_user)
+    if raport is None:
+        abort(404)
+    return render_template("report_details.html", raport=raport)
 
 
 @panel_bp.get("/stary-panel")

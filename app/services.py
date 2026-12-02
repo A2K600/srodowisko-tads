@@ -71,9 +71,10 @@ def zestawienie_regionow():
     return wyniki
 
 
-def zapisz_raport(rok, region, uwagi="", szczegoly=False):
-    raport = Raport(rok=rok, region=region, uwagi=uwagi, szczegoly=szczegoly)
-    db.session.add(raport)
+def zapisz_raport(rok, region, uwagi="", szczegoly=False, autor_id=None):
+    raport = Raport(
+        rok=rok, region=region, uwagi=uwagi, szczegoly=szczegoly, autor_id=autor_id
+    )
     try:
         db.session.commit()
     except IntegrityError:                       # para rok-region już jest (UNIQUE)
@@ -81,6 +82,11 @@ def zapisz_raport(rok, region, uwagi="", szczegoly=False):
         return None
     return raport
 
+def raport_dostepny(id_raportu, uzytkownik):
+    zapytanie = db.select(Raport).where(Raport.id == id_raportu)
+    if not uzytkownik.ma_role("kierownik"):
+        zapytanie = zapytanie.where(Raport.autor_id == uzytkownik.id)
+    return db.session.scalar(zapytanie)
 
 def wykaz_raportow():
     zapytanie = db.select(Raport).order_by(Raport.rok.desc(), Raport.region)

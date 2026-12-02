@@ -1,6 +1,7 @@
 from decimal import Decimal
 
 from flask import Blueprint, abort, jsonify, request
+from flask_login import login_required
 
 from .decorators import wymagany_parametr
 from .services import dostepne_regiony, policz_wskazniki, raporty_roku
@@ -14,6 +15,7 @@ def _jako_liczby(slownik):
 
 
 @api_bp.get("/kpi")
+@login_required
 def kpi():
     region = request.args.get("region")
     if region is not None and region not in dostepne_regiony():
@@ -22,6 +24,7 @@ def kpi():
 
 
 @api_bp.get("/raporty")
+@login_required
 @wymagany_parametr("rok")
 def raporty():
     rok = parametr_int("rok", 2020, 2030)
