@@ -75,9 +75,10 @@ def zapisz_raport(rok, region, uwagi="", szczegoly=False, autor_id=None):
     raport = Raport(
         rok=rok, region=region, uwagi=uwagi, szczegoly=szczegoly, autor_id=autor_id
     )
+    db.session.add(raport)
     try:
         db.session.commit()
-    except IntegrityError:                       # para rok-region już jest (UNIQUE)
+    except IntegrityError:
         db.session.rollback()
         return None
     return raport
